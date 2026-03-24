@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod keychain;
+mod storage;
 
 fn main() {
     tauri::Builder::default()
