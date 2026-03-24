@@ -1,0 +1,76 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Mono", "Menlo", monospace;
+    font-size: 13px;
+    background: #1e1e1e;
+    color: #d4d4d4;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#search {
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-bottom: 1px solid #333;
+    background: #252526;
+    color: #d4d4d4;
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+#search::placeholder {
+    color: #666;
+}
+
+#clip-list {
+    list-style: none;
+    overflow-y: auto;
+    max-height: calc(100vh - 38px);
+}
+
+.section-header {
+    padding: 6px 12px;
+    font-size: 11px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: #1e1e1e;
+    border-bottom: 1px solid #2a2a2a;
+}
+
+.clip-item {
+    padding: 8px 12px;
+    border-bottom: 1px solid #2a2a2a;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.clip-item:hover {
+    background: #2a2d2e;
+}
+
+.clip-item.selected {
+    background: #094771;
+    color: #fff;
+}
+
+.pin-indicator {
+    color: #e8a317;
+    margin-right: 4px;
+}
+
+#empty-state {
+    padding: 40px 12px;
+    text-align: center;
+    color: #666;
+}
