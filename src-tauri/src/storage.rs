@@ -217,6 +217,7 @@ mod tests {
     fn test_insert_and_get_recent() {
         let db = setup();
         db.insert("hello world").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(10));
         db.insert("second clip").unwrap();
 
         let clips = db.get_recent(10).unwrap();
