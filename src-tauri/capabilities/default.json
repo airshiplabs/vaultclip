@@ -1,0 +1,13 @@
+{
+  "identifier": "default",
+  "description": "Default capability for VaultClip",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-show",
+    "core:window:allow-hide",
+    "core:window:allow-set-focus",
+    "core:window:allow-center",
+    "global-shortcut:default"
+  ]
+}
