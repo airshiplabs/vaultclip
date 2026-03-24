@@ -15,5 +15,10 @@ DerivedData/
 .build/
 *.swiftpm
 
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+src-tauri/Cargo.lock
+
 # macOS
 .DS_Store
