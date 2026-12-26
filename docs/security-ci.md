@@ -31,7 +31,7 @@ Visit: `https://github.com/airshiplabs/vaultclip/actions`
 ```text
 ┌─────────────────────────────────────────┐
 │  Job 1: Security Verification (GATES)  │
-│  Runner: macos-latest                    │
+│  Runner: ubuntu-slim                     │
 │  ✓ Crypto APIs   ✓ Deserialization      │
 │  ✓ Keychain      ✓ Logging              │
 │  ✓ Entitlements  ✓ Secrets              │
@@ -137,7 +137,7 @@ let obj = try NSKeyedUnarchiver.unarchivedObject(
 
 ### 1.3 Keychain Configuration Check
 
-**Severity**: ⚠️ **WARNING ONLY**
+**Severity**: Fails when Swift files exist and the required Keychain protection class is missing.
 
 **What it checks**:
 
@@ -149,10 +149,10 @@ grep -r "kSecAttrAccessibleWhenUnlockedThisDeviceOnly" \
 **Why it matters**: Encryption keys stored in Keychain must use
 device-locked protection class to prevent extraction when device is locked.
 
-**Example warning**:
+**Example failure**:
 
 ```swift
-// ⚠️ WARNING - Weaker protection
+// ❌ ERROR - Weaker protection
 kSecAttrAccessible: kSecAttrAccessibleAlways
 
 // ✅ CORRECT - Device-locked
@@ -203,7 +203,7 @@ os_log("Clipboard item captured")     // Event, not data
 
 ### 1.5 Sandbox Entitlements Check
 
-**Severity**: ⚠️ **WARNING ONLY**
+**Severity**: Network client entitlements fail the check. A missing sandbox entitlement warns until an Xcode project exists, then fails.
 
 **What it checks**:
 
@@ -232,7 +232,7 @@ documented.
 
 ### 1.6 Hardcoded Secrets Check
 
-**Severity**: ⚠️ **WARNING ONLY**
+**Severity**: Fails without printing the matching source.
 
 **What it checks**:
 
@@ -244,10 +244,10 @@ grep -rE "(password|secret|api_key|token)\s*=\s*['\"][^'\"]+['\"]" \
 **Why it matters**: Hardcoded credentials in source code can be extracted
 by attackers.
 
-**Example warning**:
+**Example failure**:
 
 ```swift
-// ⚠️ WARNING - Hardcoded secret
+// ❌ ERROR - Hardcoded secret
 let apiKey = "sk_live_123456789abcdef"
 
 // ✅ CORRECT - Load from Keychain or environment
@@ -377,8 +377,8 @@ xcodebuild test \
 
 **Script**: `scripts/verify-code-signing.sh`
 
-**Note**: This step allows warnings (non-blocking) since code signing may
-not be fully configured in CI environment.
+The job fails on any nonzero verification exit. The macOS job also checks
+that an unsigned fixture produces a complete summary and exits with status 1.
 
 ---
 

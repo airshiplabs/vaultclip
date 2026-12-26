@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   claude:
-    uses: airshiplabs/.github/.github/workflows/claude.yml@0d5cae2cc357320a3afd1623f53043c7e29b2791 # main
+    uses: airshiplabs/.github/.github/workflows/claude.yml@8ba73049d05c9f63221d9e4b37bb156b7d2fd29f # main
     permissions:
       contents: write
       pull-requests: write

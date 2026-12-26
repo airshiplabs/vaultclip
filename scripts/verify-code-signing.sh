@@ -27,6 +27,7 @@ NC='\033[0m' # No Color
 PASSED=0
 FAILED=0
 WARNINGS=0
+APP_PATH=""
 
 print_header() {
     echo -e "${BLUE}========================================${NC}"
@@ -37,17 +38,17 @@ print_header() {
 
 print_pass() {
     echo -e "${GREEN}✓${NC} $1"
-    ((PASSED++))
+    PASSED=$((PASSED + 1))
 }
 
 print_fail() {
     echo -e "${RED}✗${NC} $1"
-    ((FAILED++))
+    FAILED=$((FAILED + 1))
 }
 
 print_warn() {
     echo -e "${YELLOW}⚠${NC} $1"
-    ((WARNINGS++))
+    WARNINGS=$((WARNINGS + 1))
 }
 
 print_info() {
@@ -99,9 +100,9 @@ check_hardened_runtime() {
     echo "2. Checking for Hardened Runtime..."
 
     local flags
-    flags=$(codesign -d --verbose=4 "$APP_PATH" 2>&1 | grep "^flags=" || echo "")
+    flags=$(codesign -d --verbose=4 "$APP_PATH" 2>&1 | grep "flags=" || echo "")
 
-    if echo "$flags" | grep -q "runtime"; then
+    if grep -q "runtime" <<<"$flags"; then
         print_pass "Hardened Runtime is enabled"
     else
         print_warn "Hardened Runtime not detected (required for notarization)"
@@ -115,7 +116,7 @@ check_entitlements() {
     echo "3. Verifying entitlements..."
 
     local entitlements
-    entitlements=$(codesign -d --entitlements - "$APP_PATH" 2>/dev/null || echo "")
+    entitlements=$(codesign -d --entitlements - --xml "$APP_PATH" 2>/dev/null || echo "")
 
     if [ -z "$entitlements" ]; then
         print_warn "No entitlements found (may be unsigned)"
@@ -124,7 +125,7 @@ check_entitlements() {
     fi
 
     # Check for App Sandbox
-    if echo "$entitlements" | grep -q "com.apple.security.app-sandbox.*true"; then
+    if [ "$(plutil -extract 'com\.apple\.security\.app-sandbox' raw - <<<"$entitlements" 2>/dev/null)" = true ]; then
         print_pass "App Sandbox is enabled"
     else
         print_fail "App Sandbox NOT enabled (REQUIRED for VaultClip)"
@@ -134,7 +135,7 @@ check_entitlements() {
     fi
 
     # Check for network entitlements (should NOT be present)
-    if echo "$entitlements" | grep -q "com.apple.security.network.client"; then
+    if grep -Fq "com.apple.security.network.client" <<<"$entitlements"; then
         print_warn "Network client entitlement detected"
         echo "   VaultClip should not require network access by default"
         echo "   Remove unless explicitly needed and documented"
@@ -143,7 +144,7 @@ check_entitlements() {
     fi
 
     # Check for file access entitlements (should be minimal)
-    if echo "$entitlements" | grep -q "com.apple.security.files.user-selected"; then
+    if grep -Fq "com.apple.security.files.user-selected" <<<"$entitlements"; then
         print_warn "User-selected file access entitlement present"
         echo "   Ensure this is necessary for VaultClip functionality"
     else
@@ -195,7 +196,7 @@ check_signing_identity() {
         print_info "Signing identity: ${identity#*=}"
 
         # Check if it's an ad-hoc signature (development only)
-        if codesign -dvvv "$APP_PATH" 2>&1 | grep -q "Signature=adhoc"; then
+        if codesign -dvvv "$APP_PATH" 2>&1 | grep "Signature=adhoc" >/dev/null; then
             print_warn "Ad-hoc signature detected (development only, not distributable)"
             echo "   For distribution, sign with a valid Apple Developer ID"
         else
@@ -218,7 +219,7 @@ check_gatekeeper() {
         print_info "Assessment: $assessment"
     else
         # Check if it's a notarization issue
-        if echo "$assessment" | grep -q "notarized"; then
+        if grep -q "notarized" <<<"$assessment"; then
             print_warn "Gatekeeper assessment failed: Not notarized"
             echo "   For distribution outside App Store, notarization is required"
             echo "   See: https://developer.apple.com/documentation/security/notarizing_macos_software_before_distribution"
@@ -245,21 +246,21 @@ check_security_flags() {
     fi
 
     # Check for PIE (Position Independent Executable)
-    if otool -hv "$APP_PATH/Contents/MacOS/$executable" 2>/dev/null | grep -q "PIE"; then
+    if otool -hv "$APP_PATH/Contents/MacOS/$executable" 2>/dev/null | grep "PIE" >/dev/null; then
         print_pass "PIE (Position Independent Executable) enabled"
     else
         print_warn "PIE not detected (recommended for security)"
     fi
 
     # Check for stack canaries
-    if otool -Iv "$APP_PATH/Contents/MacOS/$executable" 2>/dev/null | grep -q "___stack_chk"; then
+    if otool -Iv "$APP_PATH/Contents/MacOS/$executable" 2>/dev/null | grep "___stack_chk" >/dev/null; then
         print_pass "Stack protection (stack canaries) enabled"
     else
         print_warn "Stack protection not detected"
     fi
 
     # Check for ARC (Automatic Reference Counting)
-    if otool -Iv "$APP_PATH/Contents/MacOS/$executable" 2>/dev/null | grep -q "_objc_retain\|_objc_release"; then
+    if otool -Iv "$APP_PATH/Contents/MacOS/$executable" 2>/dev/null | grep "_objc_retain\|_objc_release" >/dev/null; then
         print_pass "ARC (Automatic Reference Counting) in use"
     else
         print_info "ARC usage not detected (may be pure Swift)"
