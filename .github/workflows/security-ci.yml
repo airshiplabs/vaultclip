@@ -6,22 +6,19 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   security-checks:
     name: Security Verification
-    runs-on: macos-latest
+    runs-on: ubuntu-slim
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 0  # Full history for comprehensive checks
-
-      - name: Setup Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
-
+          persist-credentials: false
       - name: Check for banned crypto APIs
         run: |
           echo "Checking for deprecated CommonCrypto APIs..."
@@ -42,10 +39,13 @@ jobs:
 
       - name: Verify Keychain configuration
         run: |
-          echo "Checking Keychain protection class..."
-          if ! grep -r "kSecAttrAccessibleWhenUnlockedThisDeviceOnly" --include="*.swift" . ; then
-            echo "WARNING: kSecAttrAccessibleWhenUnlockedThisDeviceOnly not found"
-            echo "If using Keychain, ensure correct protection class"
+          if [ -z "$(find . -name '*.swift' -type f -print -quit)" ]; then
+            echo "No Swift sources to check"
+            exit 0
+          fi
+          if ! grep -rFq --include="*.swift" "kSecAttrAccessibleWhenUnlockedThisDeviceOnly" .; then
+            echo "ERROR: kSecAttrAccessibleWhenUnlockedThisDeviceOnly not found"
+            exit 1
           else
             echo "✓ Correct Keychain protection class found"
           fi
@@ -63,30 +63,29 @@ jobs:
 
       - name: Verify sandbox entitlements
         run: |
-          echo "Checking for App Sandbox entitlements..."
-          if find . -name "*.entitlements" -type f | xargs grep -l "com.apple.security.app-sandbox" | grep -q . ; then
-            echo "✓ App Sandbox entitlement found"
-
-            # Check for network entitlements (should not be present by default)
-            if find . -name "*.entitlements" -type f | xargs grep -l "com.apple.security.network.client" | grep -q . ; then
-              echo "WARNING: Network client entitlement found"
-              echo "Ensure this is intentional and documented"
-            else
-              echo "✓ No network entitlements (good for security)"
-            fi
+          if git grep -Fq 'com.apple.security.network.client' -- '*.entitlements'; then
+            echo "::error::Network client entitlement found"
+            exit 1
           else
-            echo "WARNING: No App Sandbox entitlement found in *.entitlements files"
+            test "$?" -eq 1
+          fi
+          if git grep -Fq 'com.apple.security.app-sandbox' -- '*.entitlements'; then
+            echo "App Sandbox entitlement found"
+          elif [ "$?" -ne 1 ] || [ -n "$(find . -name '*.xcodeproj' -type d -print -quit)" ]; then
+            echo "::error::Could not verify the App Sandbox entitlement"
+            exit 1
+          else
+            echo "::warning::No App Sandbox entitlement yet. No Xcode project exists."
           fi
 
       - name: Check for hardcoded secrets
         run: |
           echo "Scanning for potential hardcoded secrets..."
-          # Basic pattern matching (consider using tools like gitleaks or trufflehog)
-          if grep -rE "(password|secret|api_key|token)\s*=\s*['\"][^'\"]+['\"]" --include="*.swift" . ; then
-            echo "WARNING: Potential hardcoded secrets found"
-            echo "Review these lines to ensure no actual secrets are committed"
+          if git grep -qiE "(password|secret|api_key|token)[[:space:]]*=[[:space:]]*['\"][^'\"]+['\"]" -- '*.swift'; then
+            echo "::error::Potential hardcoded secret found in Swift sources"
+            exit 1
           else
-            echo "✓ No obvious hardcoded secrets found"
+            test "$?" -eq 1
           fi
 
   build-and-test:
@@ -96,21 +95,26 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Test code signing verification
+        run: bash scripts/test-verify-code-signing.sh
 
       - name: Setup Xcode
-        uses: maxim-lobanov/setup-xcode@v1
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
         with:
           xcode-version: latest-stable
 
       - name: Check for Xcode project
         id: check-xcode
         run: |
-          if find . -name "*.xcodeproj" -type d | grep -q . ; then
-            echo "found=true" >> $GITHUB_OUTPUT
+          if [ -n "$(find . -name '*.xcodeproj' -type d -print -quit)" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
             echo "✓ Xcode project found"
           else
-            echo "found=false" >> $GITHUB_OUTPUT
+            echo "found=false" >> "$GITHUB_OUTPUT"
             echo "⊘ No Xcode project found (project may be in planning phase)"
           fi
 
@@ -146,7 +150,7 @@ jobs:
 
       - name: Upload test results
         if: always() && steps.check-xcode.outputs.found == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: test-results
           path: |
@@ -158,7 +162,7 @@ jobs:
         run: |
           # Run code signing verification for release builds
           echo "Running code signing verification..."
-          ./scripts/verify-code-signing.sh || echo "Code signing verification completed with warnings"
+          ./scripts/verify-code-signing.sh
 
   documentation-checks:
     name: Documentation Verification
@@ -166,7 +170,9 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Verify required documentation
         run: |
@@ -211,7 +217,9 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Check for beads issues
         run: |
@@ -233,7 +241,7 @@ jobs:
       - name: Check for markdown TODO lists
         run: |
           echo "Checking for markdown TODO lists (should use beads instead)..."
-          if grep -rE "- \[ \]|TODO:" --include="*.md" . --exclude-dir=".git" --exclude-dir="history" ; then
+          if grep -rE -e "- \[ \]|TODO:" --include="*.md" . --exclude-dir=".git" --exclude-dir="history" ; then
             echo "WARNING: Found markdown TODO lists"
             echo "Consider converting these to beads issues for better tracking"
           else
