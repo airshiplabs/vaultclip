@@ -4,6 +4,14 @@ This directory contains utility scripts for development, testing, and security v
 
 ## Available Scripts
 
+### `check.sh`
+
+Run `scripts/check.sh` on macOS with Xcode and ShellCheck installed. It checks
+Bash syntax, runs ShellCheck and runs actionlint when available. It tests the
+signing verifier against missing, unsigned, ad hoc signed and modified bundles.
+The fixtures need no developer certificate. Rejection of the unsigned bundle
+is expected.
+
 ### `verify-code-signing.sh`
 
 Comprehensive code signing verification script that checks:

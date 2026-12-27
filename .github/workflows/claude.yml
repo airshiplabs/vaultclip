@@ -3,7 +3,8 @@
 name: Claude
 
 on:
-  issue_comment:
+  # The pinned authorize job requires write access before the Claude job can run.
+  issue_comment: # zizmor: ignore[dangerous-triggers]
     types: [created]
   pull_request_review_comment:
     types: [created]
