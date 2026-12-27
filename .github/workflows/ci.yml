@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  scripts:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: brew install shellcheck actionlint
+      - name: Run ShellCheck, actionlint, swift-format and signing tests
+        run: scripts/check.sh
+
+  # GitHub validates scanner permissions even when SARIF upload is disabled.
+  zizmor:
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: airshiplabs/.github/.github/workflows/reusable-zizmor.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
+
+  gitleaks:
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: airshiplabs/.github/.github/workflows/reusable-gitleaks.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
+    with:
+      upload_sarif: false
+
+  semgrep:
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: airshiplabs/.github/.github/workflows/reusable-semgrep.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
+    with:
+      strict: true
+      upload_sarif: false
+
+  file-token-limit:
+    permissions:
+      contents: read
+    uses: airshiplabs/.github/.github/workflows/reusable-file-token-limit.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
