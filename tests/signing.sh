@@ -32,7 +32,12 @@ xcrun swift-format lint --strict --recursive . "$tmp/Fixture.swift"
 xcrun swiftc -strict-concurrency=complete -warnings-as-errors "$tmp/Fixture.swift" -o "$executable"
 
 plutil -create xml1 "$tmp/entitlements.plist"
-plutil -insert 'com\.apple\.security\.app-sandbox' -bool true "$tmp/entitlements.plist"
+plutil -insert 'com\.apple\.security\.app-sandbox' -bool false "$tmp/entitlements.plist"
+codesign --force --sign - --options runtime --entitlements "$tmp/entitlements.plist" "$app"
+check_result 1 "App Sandbox NOT enabled"
+grep -Fq "Code signature is valid" "$tmp/report"
+
+plutil -replace 'com\.apple\.security\.app-sandbox' -bool true "$tmp/entitlements.plist"
 codesign --force --sign - --options runtime --entitlements "$tmp/entitlements.plist" "$app"
 check_result 0 "App Sandbox is enabled"
 grep -Fq "Hardened Runtime is enabled" "$tmp/report"

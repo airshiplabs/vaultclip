@@ -9,10 +9,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   security-checks:
     name: Security Verification
     runs-on: ubuntu-slim
+    timeout-minutes: 5
 
     steps:
       - name: Checkout code
@@ -91,6 +96,7 @@ jobs:
   build-and-test:
     name: Build and Test
     runs-on: macos-latest
+    timeout-minutes: 15
     needs: security-checks
 
     steps:
@@ -167,6 +173,7 @@ jobs:
   documentation-checks:
     name: Documentation Verification
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Checkout code
@@ -214,6 +221,7 @@ jobs:
   beads-verification:
     name: Beads Issue Tracking Check
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Checkout code
