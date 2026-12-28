@@ -31,14 +31,14 @@ jobs:
       contents: read
       actions: read
       security-events: write
-    uses: airshiplabs/.github/.github/workflows/reusable-zizmor.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
+    uses: airshiplabs/.github/.github/workflows/reusable-zizmor.yml@8bd307c54ab1df5b3b190b85ee57f3d318ef5019
 
   gitleaks:
     permissions:
       contents: read
       actions: read
       security-events: write
-    uses: airshiplabs/.github/.github/workflows/reusable-gitleaks.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
+    uses: airshiplabs/.github/.github/workflows/reusable-gitleaks.yml@8bd307c54ab1df5b3b190b85ee57f3d318ef5019
     with:
       upload_sarif: false
 
@@ -47,7 +47,7 @@ jobs:
       contents: read
       actions: read
       security-events: write
-    uses: airshiplabs/.github/.github/workflows/reusable-semgrep.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
+    uses: airshiplabs/.github/.github/workflows/reusable-semgrep.yml@8bd307c54ab1df5b3b190b85ee57f3d318ef5019
     with:
       strict: true
       upload_sarif: false
@@ -55,4 +55,4 @@ jobs:
   file-token-limit:
     permissions:
       contents: read
-    uses: airshiplabs/.github/.github/workflows/reusable-file-token-limit.yml@38448e43d6988ffd1f29402f378ecdfb4ac6f0dc
+    uses: airshiplabs/.github/.github/workflows/reusable-file-token-limit.yml@8bd307c54ab1df5b3b190b85ee57f3d318ef5019
